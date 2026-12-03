@@ -55,6 +55,17 @@ extend the base simulator environment with one of these flags:
 - `-DSIMULATOR_DEVICE_X4_CLASSIC` keeps the 800x480 framebuffer while selecting
   the buttons-only X4 Classic profile. It has no touch or frontlight, but keeps
   the Classic's RTC and USB Drive capabilities.
+- `-DSIMULATOR_DEVICE_METALIO_EINK4_PLUS` selects the ESP32-S31 profile,
+  a 1216×684 landscape framebuffer (684×1216 portrait before bezel insets),
+  and the board's 1.5× scale. It provides mouse touch, the H Home shortcut,
+  RTC, and adjustable cool/warm frontlight state. Return, Up, Down, and P
+  represent the BOOT, volume, and power buttons. Escape and Left/Right are
+  intentionally inactive because those physical buttons are absent. Page Up
+  and Page Down simulate the cover page keys through the same logical inputs
+  as the volume buttons.
+  CrossInk's consuming target is `metalio-eink4-plus-simulator`.
+  This native simulator does not model the parallel panel waveforms, power
+  rails, USB hardware, or electrical behavior.
 
 The sample PlatformIO files include ready-to-use `simulator_x3` and
 `simulator_x4_pro` and `simulator_x4_classic` environments.

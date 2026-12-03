@@ -27,7 +27,7 @@ private:
 
 public:
   void begin() {
-#if defined(SIMULATOR_DEVICE_X3)
+#if defined(SIMULATOR_DEVICE_X3) || defined(SIMULATOR_DEVICE_METALIO_EINK4_PLUS)
     _available = true;
 #else
     _available = false;
