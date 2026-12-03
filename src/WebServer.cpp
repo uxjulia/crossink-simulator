@@ -761,7 +761,7 @@ void WebServer::setContentLength(size_t len) {
 }
 
 int WebServer::method() { return impl_->currentMethod; }
-String WebServer::uri() { return impl_->currentUri; }
+String WebServer::uri() const { return impl_->currentUri; }
 bool WebServer::hasArg(const char *name) { return impl_->hasArgName(name); }
 String WebServer::arg(const char *name) { return impl_->argByName(name); }
 String WebServer::arg(int i) {
