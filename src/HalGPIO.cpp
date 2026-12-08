@@ -311,6 +311,11 @@ int namedButton(const std::string &name) {
 }
 
 bool buttonAvailable(int button) {
+#if defined(FREEINK_METALIO_PLUS_FRONT_PAGE_KEYS) && FREEINK_METALIO_PLUS_FRONT_PAGE_KEYS
+  if (BoardConfig::isMetalioEInk4Plus() &&
+      (button == HalGPIO::BTN_LEFT || button == HalGPIO::BTN_RIGHT))
+    return true;
+#endif
   return !BoardConfig::isMetalioEInk4Plus() || button == HalGPIO::BTN_CONFIRM ||
          button == HalGPIO::BTN_UP || button == HalGPIO::BTN_DOWN ||
          button == HalGPIO::BTN_POWER;
