@@ -98,7 +98,7 @@ public:
   void sendContent(const char *content, size_t len);
   void setContentLength(size_t len);
   int method();
-  String uri();
+  String uri() const;
   bool hasArg(const char *name);
   String arg(const char *name);
   String arg(int i);

@@ -1,7 +1,12 @@
 #include "SimHttpFetch.h"
+#include "WebServer.h"
 #include <cassert>
 #include <filesystem>
 #include <fstream>
+#include <type_traits>
+
+// CrossInk WebDAV reads the request URI through a const server reference.
+static_assert(std::is_invocable_r_v<String, decltype(&WebServer::uri), const WebServer &>);
 
 int main(int argc, char **argv) {
   assert(argc == 2);
