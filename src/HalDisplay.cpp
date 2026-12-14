@@ -26,8 +26,15 @@ static constexpr int SIMULATOR_WINDOW_SCALE = 1;
 // Physical bezels can cover the outermost panel pixels. Keep the framebuffer at
 // the real panel size, but crop the visible SDL viewport to mimic that.
 static constexpr int SIMULATOR_BEZEL_INSET = 2;
+// The Plus's 12px portrait bottom inset is the physical landscape right edge.
+static constexpr int SIMULATOR_BEZEL_RIGHT =
+#if defined(SIMULATOR_DEVICE_METALIO_EINK4_PLUS)
+    12;
+#else
+    SIMULATOR_BEZEL_INSET;
+#endif
 static constexpr int SIMULATOR_VISIBLE_PANEL_WIDTH =
-    HalDisplay::DISPLAY_WIDTH - (SIMULATOR_BEZEL_INSET * 2);
+    HalDisplay::DISPLAY_WIDTH - SIMULATOR_BEZEL_INSET - SIMULATOR_BEZEL_RIGHT;
 static constexpr int SIMULATOR_VISIBLE_PANEL_HEIGHT =
     HalDisplay::DISPLAY_HEIGHT - (SIMULATOR_BEZEL_INSET * 2);
 static constexpr int SIMULATOR_VISIBLE_WINDOW_WIDTH =
@@ -65,11 +72,11 @@ void simulatorWindowPointToPanelNormalized(const int windowX, const int windowY,
     panelY = HalDisplay::DISPLAY_HEIGHT - 1 - logicalX;
     break;
   case GfxRenderer::PortraitInverted:
-    panelX = HalDisplay::DISPLAY_WIDTH - 1 - logicalY;
+    panelX = HalDisplay::DISPLAY_WIDTH - 1 - windowY - SIMULATOR_BEZEL_RIGHT;
     panelY = logicalX;
     break;
   case GfxRenderer::LandscapeClockwise:
-    panelX = HalDisplay::DISPLAY_WIDTH - 1 - logicalX;
+    panelX = HalDisplay::DISPLAY_WIDTH - 1 - windowX - SIMULATOR_BEZEL_RIGHT;
     panelY = HalDisplay::DISPLAY_HEIGHT - 1 - logicalY;
     break;
   case GfxRenderer::LandscapeCounterClockwise:
@@ -316,7 +323,9 @@ static void applyWindowGeometryIfNeeded(GfxRenderer::Orientation orientation) {
 HalDisplay::HalDisplay() {}
 HalDisplay::~HalDisplay() {}
 
-#if defined(SIMULATOR_DEVICE_STICKY)
+#if defined(SIMULATOR_DEVICE_METALIO_EINK4_PLUS)
+static constexpr const char *WINDOW_TITLE = "Simulator - Metalio E-Ink 4 Plus";
+#elif defined(SIMULATOR_DEVICE_STICKY)
 static constexpr const char *WINDOW_TITLE =
     "Simulator - Seeed Studio XIAO ePaper Display Board (3.97\")";
 #elif defined(SIMULATOR_DEVICE_X4_PRO)
@@ -376,8 +385,8 @@ void HalDisplay::drawImage(const uint8_t *imageData, uint16_t x, uint16_t y,
     const uint16_t destY = y + row;
     if (destY >= DISPLAY_HEIGHT)
       break;
-    const uint16_t destOffset = destY * DISPLAY_WIDTH_BYTES + (x / 8);
-    const uint16_t srcOffset = row * imageWidthBytes;
+    const size_t destOffset = destY * DISPLAY_WIDTH_BYTES + (x / 8);
+    const size_t srcOffset = row * imageWidthBytes;
     for (uint16_t col = 0; col < imageWidthBytes; col++) {
       if ((x / 8 + col) >= DISPLAY_WIDTH_BYTES)
         break;
@@ -395,8 +404,8 @@ void HalDisplay::drawImageTransparent(const uint8_t *imageData, uint16_t x,
     const uint16_t destY = y + row;
     if (destY >= DISPLAY_HEIGHT)
       break;
-    const uint16_t destOffset = destY * DISPLAY_WIDTH_BYTES + (x / 8);
-    const uint16_t srcOffset = row * imageWidthBytes;
+    const size_t destOffset = destY * DISPLAY_WIDTH_BYTES + (x / 8);
+    const size_t srcOffset = row * imageWidthBytes;
     for (uint16_t col = 0; col < imageWidthBytes; col++) {
       if ((x / 8 + col) >= DISPLAY_WIDTH_BYTES)
         break;

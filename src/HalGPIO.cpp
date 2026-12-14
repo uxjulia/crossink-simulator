@@ -301,13 +301,24 @@ int namedButton(const std::string &name) {
     return HalGPIO::BTN_LEFT;
   if (name == "RIGHT")
     return HalGPIO::BTN_RIGHT;
-  if (name == "UP")
+  if (name == "UP" || (BoardConfig::isMetalioEInk4Plus() && name == "PAGEUP"))
     return HalGPIO::BTN_UP;
-  if (name == "DOWN")
+  if (name == "DOWN" || (BoardConfig::isMetalioEInk4Plus() && name == "PAGEDOWN"))
     return HalGPIO::BTN_DOWN;
   if (name == "P" || name == "POWER")
     return HalGPIO::BTN_POWER;
   return -1;
+}
+
+bool buttonAvailable(int button) {
+#if defined(FREEINK_METALIO_PLUS_FRONT_PAGE_KEYS) && FREEINK_METALIO_PLUS_FRONT_PAGE_KEYS
+  if (BoardConfig::isMetalioEInk4Plus() &&
+      (button == HalGPIO::BTN_LEFT || button == HalGPIO::BTN_RIGHT))
+    return true;
+#endif
+  return !BoardConfig::isMetalioEInk4Plus() || button == HalGPIO::BTN_CONFIRM ||
+         button == HalGPIO::BTN_UP || button == HalGPIO::BTN_DOWN ||
+         button == HalGPIO::BTN_POWER;
 }
 
 void initializeSyntheticEvents() {
@@ -365,7 +376,7 @@ void initializeSyntheticEvents() {
         }
       } else {
         const int button = namedButton(key);
-        if (button >= 0) {
+        if (button >= 0 && buttonAvailable(button)) {
           const unsigned long holdMs =
               secondColon == std::string::npos
                   ? 80
@@ -450,15 +461,24 @@ static void clearButtonState() {
 }
 
 static int scancodeToButton(SDL_Scancode sc) {
+  if (BoardConfig::isMetalioEInk4Plus()) {
+    if (sc == SDL_SCANCODE_PAGEUP)
+      return HalGPIO::BTN_UP;
+    if (sc == SDL_SCANCODE_PAGEDOWN)
+      return HalGPIO::BTN_DOWN;
+  }
   for (int i = 0; i < NUM_BUTTONS; i++) {
-    if (buttonScancode[i] == sc)
+    if (buttonScancode[i] == sc && buttonAvailable(i))
       return i;
   }
   return -1;
 }
 
 void HalGPIO::begin() {
-#if defined(SIMULATOR_DEVICE_STICKY)
+#if defined(SIMULATOR_DEVICE_METALIO_EINK4_PLUS)
+  _deviceType = DeviceType::X4;
+  BoardConfig::selectDevice(BoardConfig::Board::MetalioEInk4Plus);
+#elif defined(SIMULATOR_DEVICE_STICKY)
   _deviceType = DeviceType::X4;
   BoardConfig::selectDevice(BoardConfig::Board::Sticky);
 #elif defined(SIMULATOR_DEVICE_X4_PRO)
@@ -573,11 +593,19 @@ void HalGPIO::update() {
   updateHomeKeyHold();
 }
 
+static bool keyboardButtonDown(const uint8_t *state, uint8_t button) {
+  if (state[buttonScancode[button]])
+    return true;
+  return BoardConfig::isMetalioEInk4Plus() &&
+         ((button == HalGPIO::BTN_UP && state[SDL_SCANCODE_PAGEUP]) ||
+          (button == HalGPIO::BTN_DOWN && state[SDL_SCANCODE_PAGEDOWN]));
+}
+
 bool HalGPIO::isPressed(uint8_t buttonIndex) const {
-  if (buttonIndex >= NUM_BUTTONS)
+  if (buttonIndex >= NUM_BUTTONS || !buttonAvailable(buttonIndex))
     return false;
   const uint8_t *state = SDL_GetKeyboardState(NULL);
-  return state[buttonScancode[buttonIndex]] || syntheticButtonDown[buttonIndex];
+  return keyboardButtonDown(state, buttonIndex) || syntheticButtonDown[buttonIndex];
 }
 
 bool HalGPIO::wasPressed(uint8_t buttonIndex) const {
@@ -614,7 +642,7 @@ unsigned long HalGPIO::getHeldTime() const {
   unsigned long maxHeld = 0;
   const uint8_t *state = SDL_GetKeyboardState(NULL);
   for (int i = 0; i < NUM_BUTTONS; i++) {
-    if ((state[buttonScancode[i]] || syntheticButtonDown[i]) &&
+    if (buttonAvailable(i) && (keyboardButtonDown(state, i) || syntheticButtonDown[i]) &&
         buttonPressTime[i] > 0) {
       unsigned long held = now - buttonPressTime[i];
       if (held > maxHeld)
